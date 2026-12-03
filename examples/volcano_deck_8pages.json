@@ -1,0 +1,327 @@
+{
+ "_说明": "8 页示例：封面 / 概览 / 局部（右）/ 4 步过程（左）/ 局部（右）/ 2 步过程（左）/ 局部（右，4 卡片）/ 总结。页数多少就写多少个 slides，再用 check_deck 检查。",
+ "title": "火山地貌",
+ "footer": "火山地貌",
+ "alt": "3D火山模型（可拖动旋转）",
+ "model_name": "!!3D火山",
+ "work_dir": "artifacts/.metadata/volcano8.pptx",
+ "out": "artifacts/火山地貌_8页.pptx",
+ "glb": "tmp/volcano.glb",
+ "morph_ms": 1750,
+ "view_rot": [
+  22,
+  28
+ ],
+ "font": "Microsoft YaHei",
+ "colors": {
+  "crater": "F2C14E",
+  "cone": "9A94AE",
+  "chan": "FF5A36",
+  "flow": "FF8A3D",
+  "layer": "C99A6B",
+  "lake": "4FA6E8",
+  "warn": "FF8A3D"
+ },
+ "features": {
+  "crater": {
+   "hue": [
+    350,
+    35
+   ],
+   "sat_min": 0.7,
+   "val_min": 0.6,
+   "where": {
+    "y": [
+     0.5,
+     3
+    ]
+   }
+  },
+  "channel": {
+   "hue": [
+    350,
+    35
+   ],
+   "sat_min": 0.7,
+   "val_min": 0.6,
+   "where": {
+    "x": [
+     0.16,
+     0.3
+    ],
+    "y": [
+     0.08,
+     0.5
+    ]
+   }
+  },
+  "flow": {
+   "hue": [
+    350,
+    35
+   ],
+   "sat_min": 0.7,
+   "val_min": 0.6,
+   "where": {
+    "y": [
+     -3,
+     0.4
+    ]
+   }
+  },
+  "lake": {
+   "hue": [
+    185,
+    225
+   ],
+   "sat_min": 0.3,
+   "val_min": 0.25
+  }
+ },
+ "slides": [
+  {
+   "type": "cover",
+   "title": "火山地貌",
+   "subtitle": "一座被切开的火山，岩浆是怎么从地下一路冲到山顶的？",
+   "tags": [
+    "火山口  ·  火山锥  ·  岩浆通道",
+    "熔岩流  ·  地层  ·  山脚小湖"
+   ],
+   "model_side": "right",
+   "camera": {
+    "target": "whole",
+    "rot": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "type": "overview",
+   "title": "结构概览：火山里有什么",
+   "model_side": "center",
+   "cards": [
+    {
+     "c": "crater",
+     "name": "火山口",
+     "desc": "岩浆和烟冒出来的出口"
+    },
+    {
+     "c": "cone",
+     "name": "火山锥",
+     "desc": "喷出物堆起来的圆锥山"
+    },
+    {
+     "c": "chan",
+     "name": "岩浆通道",
+     "desc": "岩浆从地下上来的“管道”"
+    },
+    {
+     "c": "flow",
+     "name": "熔岩流",
+     "desc": "流到山坡上，冷却变硬"
+    },
+    {
+     "c": "layer",
+     "name": "地层",
+     "desc": "一层一层叠起来的岩石"
+    },
+    {
+     "c": "lake",
+     "name": "山脚小湖",
+     "desc": "低洼处积起来的水"
+    }
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     3,
+     -12
+    ]
+   }
+  },
+  {
+   "type": "detail",
+   "title": "岩浆通道：地下的“管道”",
+   "model_side": "right",
+   "cards": [
+    {
+     "c": "chan",
+     "name": "岩浆通道",
+     "desc": "岩浆从地下往上走的路"
+    },
+    {
+     "c": "layer",
+     "name": "地层",
+     "desc": "一层层的岩石，下面的更老"
+    },
+    {
+     "c": "cone",
+     "name": "火山锥内部",
+     "desc": "喷出物一层层堆起来"
+    }
+   ],
+   "note": "一句话：岩浆顺着通道向上，从火山口喷出。",
+   "camera": {
+    "target": "feature:channel",
+    "offset": [
+     0,
+     -0.05,
+     0
+    ],
+    "half": 0.95,
+    "rot": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "type": "steps",
+   "title": "一次喷发：四步走完",
+   "steps": [
+    {
+     "c": "chan",
+     "name": "岩浆聚集",
+     "desc": "地下的岩浆越积越多"
+    },
+    {
+     "c": "chan",
+     "name": "沿通道上升",
+     "desc": "顺着管道往上冲"
+    },
+    {
+     "c": "crater",
+     "name": "喷出火山口",
+     "desc": "岩浆、火山灰和气体冒出"
+    },
+    {
+     "c": "flow",
+     "name": "流下并堆积",
+     "desc": "冷却变岩石，山越堆越高"
+    }
+   ],
+   "note": "每喷发一次，火山锥就长高一点",
+   "camera": {
+    "target": "feature:crater",
+    "half": 0.9,
+    "rot": [
+     2,
+     8
+    ]
+   }
+  },
+  {
+   "type": "detail",
+   "title": "山脚小湖：低洼处的水",
+   "model_side": "right",
+   "cards": [
+    {
+     "c": "lake",
+     "name": "山脚小湖",
+     "desc": "低洼处积起来的水"
+    },
+    {
+     "c": "cone",
+     "name": "为什么在这儿",
+     "desc": "山脚地势最低，水往低处流"
+    }
+   ],
+   "camera": {
+    "target": "feature:lake",
+    "half": 1.0,
+    "rot": [
+     0,
+     -15
+    ]
+   }
+  },
+  {
+   "type": "steps",
+   "title": "熔岩怎么变成地层",
+   "steps": [
+    {
+     "c": "flow",
+     "name": "熔岩流下",
+     "desc": "沿山坡向下流"
+    },
+    {
+     "c": "layer",
+     "name": "冷却变硬",
+     "desc": "慢慢变成黑色岩石"
+    }
+   ],
+   "note": "一层一层，就是火山的“日记本”",
+   "camera": {
+    "target": "mid:crater,flow",
+    "half": 1.1,
+    "rot": [
+     -2,
+     -8
+    ]
+   }
+  },
+  {
+   "type": "detail",
+   "title": "地层：一层一层的记录",
+   "model_side": "right",
+   "cards": [
+    {
+     "c": "layer",
+     "name": "棕色层",
+     "desc": "较软的泥土和灰"
+    },
+    {
+     "c": "cone",
+     "name": "灰黑层",
+     "desc": "硬的火山岩"
+    },
+    {
+     "c": "flow",
+     "name": "红色层",
+     "desc": "被高温烤红的岩石"
+    },
+    {
+     "c": "chan",
+     "name": "通道旁",
+     "desc": "岩层被通道切开"
+    }
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     4,
+     16
+    ]
+   }
+  },
+  {
+   "type": "summary",
+   "title": "总结：一座火山，层层相扣",
+   "rows": [
+    {
+     "c": "chan",
+     "name": "通道",
+     "desc": "岩浆上升的路"
+    },
+    {
+     "c": "crater",
+     "name": "火山口",
+     "desc": "岩浆喷出的出口"
+    },
+    {
+     "c": "layer",
+     "name": "地层",
+     "desc": "一层层留下记录"
+    }
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     -3,
+     10
+    ]
+   }
+  }
+ ]
+}
