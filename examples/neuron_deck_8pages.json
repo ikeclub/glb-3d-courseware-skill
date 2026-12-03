@@ -1,0 +1,300 @@
+{
+ "title": "神经元结构与信号传递",
+ "footer": "神经元结构与信号传递",
+ "alt": "3D神经元模型（可拖动旋转）",
+ "model_name": "!!3D神经元",
+ "work_dir": "artifacts/.metadata/neuron.pptx",
+ "out": "artifacts/神经元结构与信号传递.pptx",
+ "glb": "tmp/neuron.glb",
+ "morph_ms": 1750,
+ "view_rot": [
+  0,
+  -90
+ ],
+ "font": "Microsoft YaHei",
+ "palette": {
+  "warn": "2E2447"
+ },
+ "colors": {
+  "dend": "8F8BD8",
+  "soma": "E39A5B",
+  "nuc": "B25FE0",
+  "axon": "6C9BFF",
+  "myelin": "F2C98A",
+  "node": "2F55D4",
+  "term": "F5B08A",
+  "warn": "B49CFF"
+ },
+ "features": {},
+ "slides": [
+  {
+   "type": "cover",
+   "title": "神经元结构与信号传递",
+   "title_size": 32,
+   "subtitle": "一个信号，是怎么从神经元的一头走到另一头的？",
+   "tags": [
+    "树突  ·  胞体  ·  细胞核",
+    "轴突  ·  髓鞘  ·  轴突末梢"
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     -6,
+     14
+    ]
+   }
+  },
+  {
+   "type": "overview",
+   "title": "结构概览：神经元的六个部分",
+   "cards": [
+    {
+     "c": "dend",
+     "name": "树突",
+     "desc": "像天线，接收信号"
+    },
+    {
+     "c": "soma",
+     "name": "胞体",
+     "desc": "汇总信号，做判断"
+    },
+    {
+     "c": "nuc",
+     "name": "细胞核",
+     "desc": "存着 DNA，当指挥"
+    },
+    {
+     "c": "axon",
+     "name": "轴突",
+     "desc": "又细又长的“电线”"
+    },
+    {
+     "c": "myelin",
+     "name": "髓鞘",
+     "desc": "绝缘外套，让信号更快"
+    },
+    {
+     "c": "term",
+     "name": "轴突末梢",
+     "desc": "把信号交给下一个细胞"
+    }
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     4,
+     -16
+    ]
+   }
+  },
+  {
+   "type": "detail",
+   "title": "树突：接收信号",
+   "model_side": "right",
+   "cards": [
+    {
+     "c": "dend",
+     "name": "树突",
+     "desc": "像天线，接收别的细胞传来的信号"
+    },
+    {
+     "c": "dend",
+     "name": "分支很多",
+     "desc": "分支越多，能同时接收的信号越多"
+    },
+    {
+     "c": "soma",
+     "name": "信号去向",
+     "desc": "收到的信号一路传向胞体"
+    }
+   ],
+   "note": "一句话：树突是神经元的“接收天线”。",
+   "camera": {
+    "target": [
+     -0.25,
+     0.12,
+     0
+    ],
+    "half": 0.42,
+    "rot": [
+     0,
+     10
+    ]
+   }
+  },
+  {
+   "type": "steps",
+   "title": "胞体：整合信号，做决定",
+   "steps": [
+    {
+     "c": "soma",
+     "name": "汇总",
+     "desc": "各路树突的信号在这里汇合"
+    },
+    {
+     "c": "nuc",
+     "name": "判断",
+     "desc": "总信号够大，才会往下传"
+    },
+    {
+     "c": "axon",
+     "name": "触发",
+     "desc": "够大就从轴突起点发出信号"
+    }
+   ],
+   "note": "细胞核在胞体里，存着 DNA，指挥日常工作",
+   "note_color": "warn",
+   "camera": {
+    "target": [
+     -0.17,
+     0.12,
+     0
+    ],
+    "half": 0.2,
+    "rot": [
+     0,
+     -12
+    ]
+   }
+  },
+  {
+   "type": "detail",
+   "title": "轴突：信号的“高速公路”",
+   "model_side": "right",
+   "cards": [
+    {
+     "c": "axon",
+     "name": "轴突",
+     "desc": "又细又长，把信号送到远处"
+    },
+    {
+     "c": "axon",
+     "name": "动作电位",
+     "desc": "信号像电脉冲，一路不变弱"
+    },
+    {
+     "c": "term",
+     "name": "单向传",
+     "desc": "只从胞体往末梢走，不回头"
+    }
+   ],
+   "note": "一句话：轴突负责把信号送出去。",
+   "camera": {
+    "target": [
+     0.12,
+     -0.14,
+     0
+    ],
+    "half": 0.46,
+    "rot": [
+     0,
+     8
+    ]
+   }
+  },
+  {
+   "type": "steps",
+   "title": "髓鞘：让信号“跳着走”",
+   "steps": [
+    {
+     "c": "myelin",
+     "name": "包住",
+     "desc": "髓鞘像绝缘外套，一节节包着轴突"
+    },
+    {
+     "c": "node",
+     "name": "跳跃",
+     "desc": "信号在节间缺口（郎飞结）一跳一跳"
+    },
+    {
+     "c": "axon",
+     "name": "更快",
+     "desc": "跳着走，比一路慢慢走快得多"
+    }
+   ],
+   "note": "没有髓鞘，信号就只能一路慢慢传",
+   "note_color": "warn",
+   "camera": {
+    "target": [
+     0.12,
+     -0.1,
+     0
+    ],
+    "half": 0.27,
+    "rot": [
+     0,
+     -10
+    ]
+   }
+  },
+  {
+   "type": "detail",
+   "title": "轴突末梢：把信号交出去",
+   "model_side": "right",
+   "cards": [
+    {
+     "c": "term",
+     "name": "突触小泡",
+     "desc": "末梢里的小袋子，装着神经递质"
+    },
+    {
+     "c": "term",
+     "name": "释放",
+     "desc": "电信号一到，小泡就把递质倒出去"
+    },
+    {
+     "c": "dend",
+     "name": "接力",
+     "desc": "递质被下一个细胞接住，信号继续传"
+    }
+   ],
+   "note": "电信号变成化学信号，再传下去",
+   "camera": {
+    "target": [
+     0.36,
+     -0.31,
+     0
+    ],
+    "half": 0.22,
+    "rot": [
+     0,
+     12
+    ]
+   }
+  },
+  {
+   "type": "summary",
+   "title": "总结：信号走完一整条路",
+   "rows": [
+    {
+     "c": "dend",
+     "name": "接收",
+     "desc": "树突接收各路信号"
+    },
+    {
+     "c": "soma",
+     "name": "整合",
+     "desc": "胞体汇总，够大才触发"
+    },
+    {
+     "c": "myelin",
+     "name": "传导",
+     "desc": "轴突和髓鞘，跳着快速传"
+    },
+    {
+     "c": "term",
+     "name": "传递",
+     "desc": "末梢释放递质，交给下一个细胞"
+    }
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     -3,
+     10
+    ]
+   }
+  }
+ ],
+ "_说明": "神经元 8 页示例：模型是平摊的薄片，view_rot=[0,-90] 让它正面朝镜头；局部页 camera.target 直接写 [x,y,0]；features 为空（没按颜色找，靠正面图读坐标）。"
+}
