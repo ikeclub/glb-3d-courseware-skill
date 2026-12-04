@@ -1,0 +1,205 @@
+{
+ "title": "示波管",
+ "footer": "示波管",
+ "alt": "3D示波管模型（可拖动旋转）",
+ "model_name": "!!3D示波管",
+ "work_dir": "artifacts/.metadata/osc.pptx",
+ "out": "artifacts/示波管.pptx",
+ "glb": "tmp/osc_small.glb",
+ "morph_ms": 1750,
+ "view_rot": [
+  18,
+  -28
+ ],
+ "font": "Microsoft YaHei",
+ "palette": {
+  "warn": "2E2447"
+ },
+ "colors": {
+  "gun": "B6BDC8",
+  "ring": "E3E7EA",
+  "yplate": "FFB454",
+  "xplate": "6CC4FF",
+  "screen": "D8E85C",
+  "glass": "7FD3C0",
+  "warn": "B49CFF"
+ },
+ "features": {
+  "gun": {
+   "part": "Electron gun barrel"
+  },
+  "ring": {
+   "part": "Focusing anode ring"
+  },
+  "yplates": {
+   "part": "horizontal deflection plate"
+  },
+  "xplates": {
+   "part": "vertical deflection plate"
+  },
+  "screen": {
+   "part": "Round fluorescent screen"
+  }
+ },
+ "slides": [
+  {
+   "type": "cover",
+   "title": "示波管",
+   "subtitle": "电子是怎么在屏幕上“画”出一个亮点的？",
+   "tags": [
+    "电子枪  ·  阳极环  ·  偏转板",
+    "荧光屏  ·  玻璃管"
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "type": "overview",
+   "title": "结构概览：示波管里有什么",
+   "cards": [
+    {
+     "c": "gun",
+     "name": "电子枪",
+     "desc": "放出电子，并把它们加速"
+    },
+    {
+     "c": "ring",
+     "name": "阳极环",
+     "desc": "把电子聚成一细束"
+    },
+    {
+     "c": "yplate",
+     "name": "上下板",
+     "desc": "管光点上下动"
+    },
+    {
+     "c": "xplate",
+     "name": "左右板",
+     "desc": "管光点左右动"
+    },
+    {
+     "c": "screen",
+     "name": "荧光屏",
+     "desc": "电子打上去就发光"
+    },
+    {
+     "c": "glass",
+     "name": "玻璃管",
+     "desc": "里面是真空，电子不被挡"
+    }
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     -4,
+     20
+    ]
+   }
+  },
+  {
+   "type": "detail",
+   "title": "偏转板：电子在电场里拐弯",
+   "model_side": "right",
+   "cards": [
+    {
+     "c": "yplate",
+     "name": "上下一对板",
+     "desc": "上下加电压，光点上下动"
+    },
+    {
+     "c": "xplate",
+     "name": "左右一对板",
+     "desc": "左右加电压，光点左右动"
+    },
+    {
+     "c": "screen",
+     "name": "为什么拐弯",
+     "desc": "电子带负电，被推向正极板"
+    }
+   ],
+   "note": "两对板一起用，光点能去屏上任何地方。",
+   "camera": {
+    "target": "mid:yplates,xplates",
+    "half": 0.66,
+    "rot": [
+     4,
+     -12
+    ]
+   }
+  },
+  {
+   "type": "steps",
+   "title": "电子的旅程：四步到屏幕",
+   "steps": [
+    {
+     "c": "gun",
+     "name": "发射",
+     "desc": "电子枪里，电子从阴极出来"
+    },
+    {
+     "c": "ring",
+     "name": "加速",
+     "desc": "阳极的电场把电子越推越快"
+    },
+    {
+     "c": "yplate",
+     "name": "偏转",
+     "desc": "过两对板，方向被改变"
+    },
+    {
+     "c": "screen",
+     "name": "打屏",
+     "desc": "打到荧光屏，亮一个点"
+    }
+   ],
+   "note": "电子束自己看不见，打到屏上才亮",
+   "note_color": "warn",
+   "camera": {
+    "target": "whole",
+    "rot": [
+     -8,
+     34
+    ]
+   }
+  },
+  {
+   "type": "summary",
+   "title": "总结：一个亮点是怎么画出来的",
+   "rows": [
+    {
+     "c": "gun",
+     "name": "发射",
+     "desc": "电子枪放出电子"
+    },
+    {
+     "c": "ring",
+     "name": "加速",
+     "desc": "阳极电场让电子变快"
+    },
+    {
+     "c": "yplate",
+     "name": "偏转",
+     "desc": "两对板决定光点位置"
+    },
+    {
+     "c": "screen",
+     "name": "显示",
+     "desc": "荧光屏发光，亮点出现"
+    }
+   ],
+   "camera": {
+    "target": "whole",
+    "rot": [
+     6,
+     -14
+    ]
+   }
+  }
+ ],
+ "_说明": "示波管 5 页示例：模型没有贴图、由 29 个有名字的零件拼成，所以 features 用 part 找零件；compress 时用了 normalize_to=1.0；view_rot 先拍了 5 个角度再挑的。"
+}

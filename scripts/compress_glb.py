@@ -9,6 +9,9 @@
 用法（先 file 运行本文件把函数载入，再在 code 里调用）：
     compress(SRC, OUT)                      # 默认 17 万顶点、不超过 14.5 MB
     compress(SRC, OUT, target_verts=120000)  # 想更小时
+    compress(SRC, OUT, normalize_to=1.0)     # 把模型缩放到外接球半径 1（单位是毫米的小模型、零件名字多的模型，建议加上）
+零件名字：每个网格块的名字（节点名）存在 primitive 的 extras.part 里，prep_scene 用它按名字找零件。
+没有贴图的模型（颜色直接涂在材质上）也能处理。
 返回字典：mb_before / mb_after / verts_before / verts_after / R（外接球半径）/ instances
 文件在用户电脑上且很大（>50MB）时，用 run_python_on_device_with_write 运行：
 把本文件内容 + 调用语句一起作为 code 传入，路径用设备上的真实路径。
@@ -69,7 +72,7 @@ def _mesh_instances(j):
     out = []
     def walk(i, parent):
         n = j['nodes'][i]; M = parent @ _trs_matrix(n)
-        if 'mesh' in n: out.append((n['mesh'], M))
+        if 'mesh' in n: out.append((n['mesh'], M, n.get('name') or j['meshes'][n['mesh']].get('name') or f'node{i}'))
         for c in n.get('children', []): walk(c, M)
     for r in j['scenes'][j.get('scene', 0)]['nodes']: walk(r, np.eye(4))
     return out
@@ -115,7 +118,7 @@ def _strip_ext(o):
         for v in o: _strip_ext(v)
 
 
-def compress(src, out, target_verts=170000, max_mb=14.5, base_tex=2048, other_tex=1024, quality=88):
+def compress(src, out, target_verts=170000, max_mb=14.5, base_tex=2048, other_tex=1024, quality=88, normalize_to=None):
     t0 = time.time(); j, b = _load(src)
     # 1) 判断每张贴图的角色：主色 / 其他（法线、金属粗糙度）
     roles = {}
@@ -137,7 +140,7 @@ def compress(src, out, target_verts=170000, max_mb=14.5, base_tex=2048, other_te
             im.convert('RGB').save(bio, 'JPEG', quality=quality if role == 'base' else 90, optimize=True); imgs.append((bio.getvalue(), 'image/jpeg'))
     # 3) 取出所有网格，并把节点变换烤进顶点
     prims = []; v_before = 0
-    for mi, M in _mesh_instances(j):
+    for mi, M, nm in _mesh_instances(j):
         for pr in j['meshes'][mi]['primitives']:
             if pr.get('mode', 4) != 4: continue
             at = pr['attributes']
@@ -147,12 +150,13 @@ def compress(src, out, target_verts=170000, max_mb=14.5, base_tex=2048, other_te
             UV = _read_acc(j, b, at['TEXCOORD_0']).astype(np.float32) if 'TEXCOORD_0' in at else np.zeros((len(P), 2), np.float32)
             P = P @ M[:3, :3].T + M[:3, 3]
             N = N @ np.linalg.inv(M[:3, :3]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
-            prims.append((pr.get('material'), P.astype(np.float32), N.astype(np.float32), UV, T)); v_before += len(P)
+            prims.append((pr.get('material'), P.astype(np.float32), N.astype(np.float32), UV, T, nm, 'TEXCOORD_0' in at)); v_before += len(P)
     if not prims: raise ValueError('没有找到三角形网格')
     tot = sum(len(p[1]) for p in prims); tgt = target_verts
     for attempt in range(5):
         res = [_cluster(p[1], p[2], p[3], p[4], max(500, int(tgt * len(p[1]) / tot))) for p in prims]
         allp = np.concatenate([r[0] for r in res]); ctr = ((allp.min(0) + allp.max(0)) / 2).astype(np.float32)
+        R0 = float(np.linalg.norm(allp - ctr, axis=1).max()); sc = (normalize_to / R0) if normalize_to else 1.0     # normalize_to=1.0：把模型缩放到外接球半径 1（单位是毫米的小模型必用）
         nj = {'asset': {'version': '2.0', 'generator': 'glb-3d-courseware'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0}],
               'meshes': [{'primitives': []}], 'materials': json.loads(json.dumps(j.get('materials', []))),
               'textures': j.get('textures', []), 'samplers': j.get('samplers', []), 'images': [], 'accessors': [], 'bufferViews': [], 'buffers': [{'byteLength': 0}]}
@@ -167,13 +171,16 @@ def compress(src, out, target_verts=170000, max_mb=14.5, base_tex=2048, other_te
             a = {'bufferView': add(arr.tobytes(), tg), 'componentType': ct, 'count': int(len(arr)), 'type': typ}
             if mm: a['min'] = arr.min(0).astype(float).tolist(); a['max'] = arr.max(0).astype(float).tolist()
             nj['accessors'].append(a); return len(nj['accessors']) - 1
-        for (mat, *_), (P2, N2, UV2, T2) in zip(prims, res):
-            P2 = P2 - ctr
-            npr = {'attributes': {'POSITION': acc(P2, 5126, 'VEC3', 34962, True), 'NORMAL': acc(N2, 5126, 'VEC3', 34962), 'TEXCOORD_0': acc(UV2, 5126, 'VEC2', 34962)},
-                   'indices': acc(T2.ravel().astype(np.uint32), 5125, 'SCALAR', 34963), 'mode': 4}
+        for (mat, _a, _b, _c, _d, nm, has_uv), (P2, N2, UV2, T2) in zip(prims, res):
+            P2 = ((P2 - ctr) * sc).astype(np.float32)
+            att = {'POSITION': acc(P2, 5126, 'VEC3', 34962, True), 'NORMAL': acc(N2, 5126, 'VEC3', 34962)}
+            if has_uv: att['TEXCOORD_0'] = acc(UV2, 5126, 'VEC2', 34962)
+            npr = {'attributes': att, 'indices': acc(T2.ravel().astype(np.uint32), 5125, 'SCALAR', 34963), 'mode': 4, 'extras': {'part': nm}}   # 零件名字留在 extras 里
             if mat is not None: npr['material'] = mat
             nj['meshes'][0]['primitives'].append(npr)
         for data, mime in imgs: nj['images'].append({'mimeType': mime, 'bufferView': add(data)})
+        for k_ in ('textures', 'samplers', 'images'):          # 没有贴图的模型：空数组不合 glTF 规范，删掉
+            if not nj[k_]: del nj[k_]
         while len(blob) % 4: blob.append(0)
         nj['buffers'][0]['byteLength'] = len(blob)
         js = json.dumps(nj, separators=(',', ':')).encode()
@@ -184,7 +191,7 @@ def compress(src, out, target_verts=170000, max_mb=14.5, base_tex=2048, other_te
         if mb <= max_mb: break
         tgt = int(tgt * 0.8)                   # 还是太大：再少一点面
     open(out, 'wb').write(data)
-    R = float(np.linalg.norm(allp - ctr, axis=1).max())
+    R = float(np.linalg.norm(allp - ctr, axis=1).max()) * sc
     rep = dict(file=os.path.basename(src), mb_before=round(os.path.getsize(src) / 1e6, 1), mb_after=round(mb, 1),
                verts_before=v_before, verts_after=int(sum(len(r[0]) for r in res)), R=round(R, 3),
                instances=len(_mesh_instances(j)), primitives=len(prims), secs=round(time.time() - t0, 1))
