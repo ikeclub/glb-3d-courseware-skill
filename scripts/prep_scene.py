@@ -15,7 +15,8 @@ prepare 会在 work_dir 里写出：
 
 deck.json 里与本脚本有关的字段：
   glb: 压缩后的模型路径           view_rot: [ax, ay] 默认视角（度）
-  features: { 名字: {hue:[低,高], sat_min, sat_max, val_min, val_max, where:{x/y/z:[min,max]}} }
+  features: { 名字: {part:"零件名里的字"或[…], hue:[低,高], sat_min, sat_max, val_min, val_max, where:{x/y/z:[min,max]}} }
+            —— part：按零件名字找（模型由很多有名字的零件拼成时最准，名字不分大小写、写一部分就行；scan_colors 会列出所有零件）
             —— 用颜色找结构（比如岩浆=红橙、湖=蓝）。where 里的坐标是“原始模型坐标”
   slides[i].camera: { target, half, rot, offset }
      target: "whole"（整体）| "feature:名字" | "mid:名字1,名字2" | [x,y,z]（烤好视角后的坐标）
@@ -90,6 +91,13 @@ def check_deck(deck_rel):
         side = x.get('model_side') or r['side']
         if t in ('overview', 'steps', 'summary', 'cover') and x.get('model_side') and x['model_side'] != r['side']:
             warns.append(f'第{i}页 {t}：模型位置固定为 {r["side"]}，model_side={x["model_side"]} 会被忽略（背景光晕按 model_side 画，请保持一致）')
+    feats = set(deck.get('features', {}))
+    for i, x in enumerate(sl, 1):
+        tg = (x.get('camera') or {}).get('target')
+        if isinstance(tg, str) and tg.startswith('feature:') and tg[8:] not in feats: errs.append(f'第{i}页：镜头目标 {tg} 没在 features 里定义')
+        if isinstance(tg, str) and tg.startswith('mid:'):
+            for nm in tg[4:].split(','):
+                if nm not in feats: errs.append(f'第{i}页：镜头目标里的 {nm} 没在 features 里定义')
     for i in range(n - 1):
         a, b = sl[i].get('camera') or {}, sl[i + 1].get('camera') or {}
         if a and b and a == b: warns.append(f'第{i + 1}页和第{i + 2}页镜头完全一样，切页时看不出动作')
@@ -117,17 +125,48 @@ def _rd(j, B, i, n, dt):
     return np.frombuffer(bytes(B[o:o + a['count'] * n * np.dtype(dt).itemsize]), dtype=dt).reshape(-1, n).copy()
 
 
-def _base_texture(j, B):
-    m = j['materials'][0]
-    idx = m['pbrMetallicRoughness']['baseColorTexture']['index']
-    bv = j['bufferViews'][j['images'][j['textures'][idx]['source']]['bufferView']]
-    o = bv.get('byteOffset', 0)
+def _tex_img(j, B, src):
+    bv = j['bufferViews'][j['images'][src]['bufferView']]; o = bv.get('byteOffset', 0)
     return np.asarray(Image.open(io.BytesIO(bytes(B[o:o + bv['byteLength']]))).convert('RGB'))
 
 
-def _colors(j, B, UV):
-    tex = _base_texture(j, B); H, W, _ = tex.shape
-    return tex[np.clip((np.mod(UV[:, 1], 1) * H).astype(int), 0, H - 1), np.clip((np.mod(UV[:, 0], 1) * W).astype(int), 0, W - 1)].astype(np.float64)
+def _base_texture(j, B):
+    m = j['materials'][0]
+    idx = m['pbrMetallicRoughness']['baseColorTexture']['index']
+    return _tex_img(j, B, j['textures'][idx]['source'])
+
+
+def _colors(j, B, UV, ats=None):
+    """每个顶点的颜色（0–255）。有贴图就取贴图；没贴图（颜色直接涂在材质上）就用材质的 baseColorFactor。"""
+    if ats is None:
+        tex = _base_texture(j, B); H, W, _ = tex.shape
+        return tex[np.clip((np.mod(UV[:, 1], 1) * H).astype(int), 0, H - 1), np.clip((np.mod(UV[:, 0], 1) * W).astype(int), 0, W - 1)].astype(np.float64)
+    out = np.zeros((len(UV), 3)); k0 = 0; cache = {}
+    for a in ats:
+        n = a['_n']; mi = a.get('_mat'); m = j['materials'][mi] if (mi is not None and j.get('materials')) else {}
+        pb = m.get('pbrMetallicRoughness', {}); bt = pb.get('baseColorTexture')
+        if bt is not None and j.get('images'):
+            src = j['textures'][bt['index']]['source']
+            if src not in cache: cache[src] = _tex_img(j, B, src)
+            tex = cache[src]; H, W, _ = tex.shape; uv = UV[k0:k0 + n]
+            out[k0:k0 + n] = tex[np.clip((np.mod(uv[:, 1], 1) * H).astype(int), 0, H - 1), np.clip((np.mod(uv[:, 0], 1) * W).astype(int), 0, W - 1)]
+        else:
+            f = np.array(pb.get('baseColorFactor', [1, 1, 1, 1])[:3], float)
+            out[k0:k0 + n] = (np.clip(f, 0, 1) ** (1 / 2.2)) * 255.0           # 材质颜色是线性的，转成屏幕上看到的颜色
+        k0 += n
+    return out
+
+
+def _alpha(j, ats):
+    """每个顶点的不透明度：材质是 BLEND（玻璃之类）就取 baseColorFactor 的第 4 个数，否则 1。"""
+    out = np.ones(sum(a['_n'] for a in ats)); k0 = 0
+    for a in ats:
+        n = a['_n']; mi = a.get('_mat')
+        if mi is not None and j.get('materials'):
+            m = j['materials'][mi]
+            if m.get('alphaMode') == 'BLEND': out[k0:k0 + n] = m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1])[3]
+        k0 += n
+    return out
 
 
 def _hsv(col):
@@ -146,8 +185,10 @@ def _verts(j, B):
             if pr.get('mode', 4) != 4: continue
             at = pr['attributes']
             P = _rd(j, B, at['POSITION'], 3, '<f4').astype(np.float64); N = _rd(j, B, at['NORMAL'], 3, '<f4').astype(np.float64)
-            UV = _rd(j, B, at['TEXCOORD_0'], 2, '<f4'); T = _rd(j, B, pr['indices'], 1, '<u4').reshape(-1, 3).astype(np.int64) + off
-            Ps.append(P); Ns.append(N); UVs.append(UV); Ts.append(T); ats.append(dict(at, _n=len(P))); off += len(P)
+            UV = _rd(j, B, at['TEXCOORD_0'], 2, '<f4') if 'TEXCOORD_0' in at else np.zeros((len(P), 2), np.float32)
+            T = _rd(j, B, pr['indices'], 1, '<u4').reshape(-1, 3).astype(np.int64) + off
+            Ps.append(P); Ns.append(N); UVs.append(UV); Ts.append(T)
+            ats.append(dict(at, _n=len(P), _name=(pr.get('extras') or {}).get('part', ''), _mat=pr.get('material'))); off += len(P)
     return j['meshes'][0]['primitives'][0], ats, np.concatenate(Ps), np.concatenate(Ns), np.concatenate(UVs), np.concatenate(Ts)
 
 
@@ -165,8 +206,14 @@ def Rxy(ax, ay):
 
 def scan_colors(glb, out_png='tmp/views.png'):
     """按色相分块，打印每块的点数和位置；再画 顶视/正视/侧视 三张图（看哪边朝前、切面在哪）。"""
-    j, B = _load(_p(glb)); pr, at, P, N, UV, T = _verts(j, B); col = _colors(j, B, UV)
+    j, B = _load(_p(glb)); pr, at, P, N, UV, T = _verts(j, B); col = _colors(j, B, UV, at)
     hue, sat, val = _hsv(col)
+    if any(a['_name'] for a in at):                                  # 有零件名字：列出每个零件的位置和大小
+        print('零件表（名字 | 顶点数 | 中心 | 大小）')
+        k0 = 0
+        for a in at:
+            Q = P[k0:k0 + a['_n']]; k0 += a['_n']
+            print(f"  {a['_name'][:34]:34s} | {a['_n']:5d} | {Q.mean(0).round(2).tolist()} | {(Q.max(0) - Q.min(0)).round(2).tolist()}")
     print('顶点数', len(P), '包围盒', P.min(0).round(2).tolist(), P.max(0).round(2).tolist())
     rows = []
     cls = [(f'色相{lo}-{lo + 30}°', (hue >= lo) & (hue < lo + 30) & (sat > 0.25) & (val > 0.25)) for lo in range(0, 360, 30)]
@@ -193,17 +240,21 @@ def prepare(deck_rel, pages=None):
     """pages=None 渲染全部预览图；pages=[1,2,3] 只渲染这几页（页数多时分批，避免超时）。镜头每次都全部重算。"""
     check_deck(deck_rel)
     deck = json.load(open(_p(deck_rel), encoding='utf8')); D = _p(deck['work_dir']); os.makedirs(D, exist_ok=True)
-    j, B = _load(_p(deck['glb'])); pr, at, P, N, UV, T = _verts(j, B); col = _colors(j, B, UV)
+    j, B = _load(_p(deck['glb'])); pr, at, P, N, UV, T = _verts(j, B); col = _colors(j, B, UV, at); alpha_v = _alpha(j, at)
     hue, sat, val = _hsv(col)
-    # —— 用颜色找结构（原始坐标）——
+    part_names = [a['_name'] for a in at]; part_of = np.repeat(np.arange(len(at)), [a['_n'] for a in at])
+    # —— 用零件名字、颜色找结构（原始坐标）——
     feat_o = {}
     for name, sp in deck.get('features', {}).items():
         h0, h1 = sp.get('hue', [0, 360])
         m = ((hue >= h0) & (hue <= h1)) if h0 <= h1 else ((hue >= h0) | (hue <= h1))
+        if 'part' in sp:
+            keys = [sp['part']] if isinstance(sp['part'], str) else list(sp['part'])
+            ok = np.array([any(k.lower() in nm.lower() for k in keys) for nm in part_names]); m = m & ok[part_of]
         m &= (sat >= sp.get('sat_min', 0)) & (sat <= sp.get('sat_max', 1)) & (val >= sp.get('val_min', 0)) & (val <= sp.get('val_max', 1))
         for ax, k in enumerate('xyz'):
             if k in sp.get('where', {}): lo, hi = sp['where'][k]; m &= (P[:, ax] >= lo) & (P[:, ax] <= hi)
-        if m.sum() < 5: print(f'！特征 {name} 只找到 {int(m.sum())} 个点，请放宽颜色范围或检查 where'); feat_o[name] = np.zeros(3)
+        if m.sum() < 5: print(f'！特征 {name} 只找到 {int(m.sum())} 个点，请放宽颜色范围、检查 part 名字或 where'); feat_o[name] = np.zeros(3)
         else: feat_o[name] = P[m].mean(0); print(f'特征 {name}: {int(m.sum())} 点, 位置 {feat_o[name].round(2).tolist()}')
     # —— 烤默认视角，并居中 ——
     R0 = Rxy(*deck.get('view_rot', [0, 0]))
@@ -264,12 +315,31 @@ def prepare(deck_rel, pages=None):
         sx = (X * 0.5 + 0.5) * Z; sy = (0.5 - Y * 0.5) * Z; tp = np.stack([sx[T], sy[T]], -1); td = dep[T].mean(1)
         ok = (dep[T].min(1) > 0.05) & (tp[..., 0].max(1) > 0) & (tp[..., 0].min(1) < Z) & (tp[..., 1].max(1) > 0) & (tp[..., 1].min(1) < Z)
         tn = Nr[T].mean(1); tn /= np.maximum(np.linalg.norm(tn, axis=1, keepdims=True), 1e-9)
-        inten = 0.42 + 0.62 * np.clip(tn @ Lt, 0, 1) + 0.10 * np.clip(tn[:, 2], 0, 1)
+        inten = 0.42 + 0.62 * np.clip(tn @ Lt, 0, 1) + 0.10 * np.clip(np.abs(tn[:, 2]), 0, 1)
         tc = np.clip(col[T].mean(1) * inten[:, None] * 1.05, 0, 255).astype(np.uint8)
-        idx = np.where(ok)[0]; idx = idx[np.argsort(-td[idx])]
+        ta = alpha_v[T].mean(1)                                   # 每个三角形的不透明度（玻璃很低）
+        tcg = np.clip(col[T].mean(1) * 0.95, 0, 255).astype(np.uint8); tclg = tcg.tolist()      # 半透明零件不打光（统一颜色，避免玻璃上出现网格纹）
+        idx = np.where(ok)[0]; idx = idx[np.argsort(-td[idx])]    # 远 → 近
         img = Image.new('RGBA', (Z, Z), (0, 0, 0, 0)); dr = ImageDraw.Draw(img); tpl = tp.tolist(); tcl = tc.tolist()
-        for i in idx:
-            q = tpl[i]; c = tcl[i]; dr.polygon([(q[0][0], q[0][1]), (q[1][0], q[1][1]), (q[2][0], q[2][1])], fill=(c[0], c[1], c[2], 255))
+        if (ta[idx] < 0.99).any():                                # 有半透明零件：按深度分 40 层，每层先叠半透明、再画不透明
+            dmin, dmax = td[idx].min(), td[idx].max(); nb = 40
+            bins = np.minimum(((td[idx] - dmin) / max(dmax - dmin, 1e-9) * nb).astype(int), nb - 1)
+            groups = [idx[bins == k] for k in range(nb - 1, -1, -1)]    # td 大 = 远，所以从大到小
+            for g in groups:
+                if not len(g): continue
+                tr = g[ta[g] < 0.99]
+                for av in np.unique(np.round(ta[tr] * 10) / 10):
+                    sel = tr[np.round(ta[tr] * 10) / 10 == av]
+                    layer = Image.new('RGBA', (Z, Z), (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
+                    for i in sel:
+                        q = tpl[i]; c = tclg[i]; ld.polygon([(q[0][0], q[0][1]), (q[1][0], q[1][1]), (q[2][0], q[2][1])], fill=(c[0], c[1], c[2], 255), outline=(c[0], c[1], c[2], 255))
+                    eff = max(float(av), 0.22)                        # 预览里玻璃别淡到看不见
+                    layer.putalpha(layer.getchannel('A').point(lambda v, e=eff: int(v * e))); img.alpha_composite(layer)
+                for i in g[ta[g] >= 0.99]:
+                    q = tpl[i]; c = tcl[i]; dr.polygon([(q[0][0], q[0][1]), (q[1][0], q[1][1]), (q[2][0], q[2][1])], fill=(c[0], c[1], c[2], 255))
+        else:
+            for i in idx:
+                q = tpl[i]; c = tcl[i]; dr.polygon([(q[0][0], q[0][1]), (q[1][0], q[1][1]), (q[2][0], q[2][1])], fill=(c[0], c[1], c[2], 255))
         return img.resize((size, size), Image.LANCZOS)
 
     want = set(pages) if pages else set(range(1, len(cams) + 1))
